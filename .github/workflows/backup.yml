@@ -1,0 +1,38 @@
+name: Supabase Daily Backup
+
+on:
+  schedule:
+    # Executa o backup todos os dias às 02:00
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Supabase CLI
+        run: npm install -g supabase-cli
+
+      - name: Run Supabase Backup
+        run: |
+          supabase db dump -f supabase_backup.sql
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: 'COLOQUE-O-ID-DO-SEU-PROJETO-AQUI'
+
+      - name: Commit and Push Backup
+        run: |
+          git config user.name 'github-actions'
+          git config user.email 'github-actions@github.com'
+          git add supabase_backup.sql
+          git commit -m "Automated database backup" || echo "No changes to commit"
+          git push
